@@ -10,7 +10,10 @@ RUN npm install
 # Copy source code
 COPY . .
 
+# Generate Prisma Client
+RUN npx prisma generate
+
 EXPOSE 3000
 
-# Run the stub script
-CMD ["node", "index.js"]
+# Run in development mode with hot-reloading
+CMD ["npm", "run", "dev"]
