@@ -4,6 +4,7 @@ import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
 import { prisma } from '../lib/prisma';
 import { minioClient } from '../lib/minio';
 import { Readable } from 'stream';
+import { getRabbitChannel } from '../lib/rabbitmq';
 
 export const recordingRoutes = Router();
 const BUCKET_NAME = 'eloquence-recordings';
@@ -72,6 +73,20 @@ recordingRoutes.post('/:id/recordings', authMiddleware, async (req: AuthRequest,
       where: { id: sessionId },
       data: { status: 'UPLOADED' },
     });
+
+    // 7. Publish job to RabbitMQ
+    try {
+      const channel = await getRabbitChannel();
+      channel.sendToQueue('analysis_queue', Buffer.from(JSON.stringify({
+        jobId: recording.id,
+        storageKey: recording.storageKey,
+        sessionId: sessionId
+      })), { persistent: true });
+
+      console.log(`[RabbitMQ] Published analysis job for recording ${recording.id}`);
+    } catch (error) {
+      console.error('[RabbitMQ] Failed to publish job:', error);
+    }
 
     res.status(201).json(recording);
   } catch (error) {
