@@ -16,6 +16,7 @@ model User {
   updatedAt     DateTime            @updatedAt @map("updated_at")
 
   sessions      SpeakingSession[]   // <--- MUST BE INSIDE THIS BLOCK
+  recordings    Recording[]
 
   @@map("users")
 }
@@ -46,5 +47,23 @@ model SpeakingSession {
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   topic           Topic?          @relation(fields: [topicId], references: [id])
 
+  recordings     Recording[]
+
   @@map("speaking_sessions")
+}
+
+model Recording {
+  id            String    @id @default(uuid())
+  sessionId     String    @map("session_id")
+  userId        String    @map("user_id")
+  storageKey    String    @map("storage_key")
+  mimeType      String    @map("mime_type")
+  fileSizeBytes Int       @map("file_size_bytes")
+  status        String    @default("UPLOADED")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  session       SpeakingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("recordings")
 }
